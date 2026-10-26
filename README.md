@@ -1,8 +1,67 @@
 # ring-reliability-montecarlo
 
+Proves: reliability reasoning under thin evidence, shown by a simulation. Verify in 60s: `python3 evaluate.py`.
+
+The Proves line of this README before it followed the repo README standard, kept as written:
+
+```text
 Proves: reliability reasoning under thin evidence. A Monte Carlo model that turns incident-log timings into a probability with an interval, a ranked fix list, and a list of what to measure next. Verify in about 45 s with `./run.sh` (or `make proof`).
+```
 
 Nobody could say how likely a two-node local inference cluster is to serve through an unattended night, or which fix to build next.
+
+## Ticket
+
+| Field | Value |
+|---|---|
+| Ticket | ring-reliability-montecarlo 2026-10-25 |
+| Status | LIVE |
+| Severity of a false pass | A wrong probability of serving the night, or a wrong ranking of the open fixes, from this simulation is used to choose which reliability fix to build next, because the oracle lines matched. |
+| Scope (in) | A simulation: a Monte Carlo model of one unattended night for a two-node local inference cluster, driven by the logged timings in params/observed.tsv, checked by the planted edits in mutants.py. |
+| Out of scope | Any run against a real cluster, failure classes that are not in params/observed.tsv, and the three logic classes named in the section on injected failure classes. |
+| Owner | Michael Puodziukas, michael@puodziukas.dev |
+| Opened | 2026-10-04 |
+| Last verified | 2026-10-25, `\| c6_worker_gpu_wedge \| 0/11095 \| 7512/11095 \|` and `mutants killed 17/17` |
+| Oracle | `python3 evaluate.py`, last line `\| c6_worker_gpu_wedge \| 0/11095 \| 7512/11095 \|`; `python3 mutants.py`, last line `mutants killed 17/17` |
+| Dependencies | Runtime: Python 3 standard library only. Test: pytest. |
+| Supported platforms | macOS (both oracles measured here); Linux through the workflow in .github/workflows/ci.yml (not measured here). |
+
+## Quick start
+
+```bash
+python3 evaluate.py
+python3 mutants.py
+```
+
+## Normal procedure
+
+1. From the repo root run `python3 evaluate.py`. It prints the scenario table, the budget table, the ranked fixes, the tornado table and the table of injected failure classes. The last line is the last row of the failure class table.
+2. Read the tables. The seed and the number of nights are printed in the first line. Compare the printed text with the Results section: the test suite requires the two to be equal.
+3. PASS means the output equals the Results section and the end of the output reads as quoted here:
+
+```text
+| c5_transport_dead | 0/2647 | 0/2647 |
+| c6_worker_gpu_wedge | 0/11095 | 7512/11095 |
+```
+
+4. Run `python3 mutants.py`. It copies the repo to a temporary directory, runs the named tests unmodified as a control, then applies each planted edit and requires the named tests to go red. PASS ends with `mutants killed 17/17` and no line starts with `LIVE`.
+
+## Abnormal procedure
+
+| Symptom | Cause | Action | Oracle |
+|---|---|---|---|
+| `evaluate.py` output differs from the Results section | A parameter row, the model or the seed changed | Find the change, then re-embed the new output in the Results section and the exact output block | `python3 evaluate.py` |
+| `evaluate.py` rejects the parameter file | A row has no source, or an ESTIMATED row has no range, or a state or probability is invalid | Fix the row in params/observed.tsv | `python3 evaluate.py` |
+| `mutants.py` prints a `LIVE` line | A planted edit that the named tests do not detect, which is a gap in those tests | Add or tighten a test until that line prints `RED` | `python3 mutants.py` |
+| `mutants.py` prints `control FAIL` or `pattern matched` | The unmodified tests fail in the scratch copy (for example pytest is missing), or the source line a planted edit targets has moved | Install pytest, or update the pattern in `mutants.py` to the new source line | `python3 mutants.py` |
+
+## Emergency procedure
+
+The gate printed PASS but a probability or a fix ranking from this simulation proved wrong, or was used to pick a fix on a wrong basis.
+
+1. Freeze: stop using the ranking, and record the repo commit, the seed and the state of params/observed.tsv.
+2. Replay: run `python3 evaluate.py` and check the affected class by hand against its row in params/observed.tsv. Reduce the fault to a failing test in `tests/test_model.py`, fix `ringmc/model.py` or the parameter row, and add a planted edit to `mutants.py`. Then run `python3 evaluate.py` and `python3 mutants.py` and expect the same number on both sides of the slash.
+3. Tell: the owner (michael@puodziukas.dev) and everyone who used the ranking. Remember that this is a simulation: name the input that was too narrow or missing in the Limitations section.
 
 ## Business problem
 
@@ -204,6 +263,8 @@ The rates come from one private two-node cluster over a few evenings. Most class
 6. The "current" poison rate (0.2 to 1 per hour) is the weakest range: the fix is in code but not deployed, and one expected exit did not happen for a reason not known.
 7. The open fixes are modelled by replacing parameter ranges, for example the wedge owner probability falls to 0.1 to 0.5. Those replacement ranges are guesses, because none of the three fixes has run live.
 8. Nodes, the network and the model itself are not modelled beyond the seven classes listed in `params/observed.tsv`. Unlisted failure classes make every P(serves) here too high.
+- This is a simulation. Every figure comes from a model that reads a parameter table, and none of it was measured on a live cluster.
+- The pytest suite was not run directly in this pass. `evaluate.py` and `mutants.py` were run, and `mutants.py` ran the named tests inside its own scratch copies.
 
 ## Files
 
@@ -217,6 +278,50 @@ tests/                 29 tests
 evidence/red-run.txt   the first test run, RED, before the model existed
 run.sh, Makefile       the one command
 ```
+
+## Architecture
+
+| Path | Role | Lines |
+|---|---|---|
+| `evaluate.py` | The oracle: runs every scenario, ranks the open fixes, builds the tables | 98 |
+| `ringmc/model.py` | Poisson arrivals, outages, merging, summary, Wilson interval, tornado | 176 |
+| `ringmc/params.py` | Parse and validate the parameter file, resolve a scenario | 68 |
+| `params/observed.tsv` | Every input with range, confidence tag and source finding | 34 |
+| `mutants.py` | Mutation check: edits copies of the model and requires the named tests to go red | 67 |
+| `tests/test_model.py` | Tests of the model | 147 |
+| `tests/test_params.py` | Tests of the parameter file | 61 |
+| `tests/test_proof.py` | Tests that the README equals the program output and lists every mutant | 34 |
+| `run.sh` | Runs evaluate.py, pytest and mutants.py in order | 10 |
+| `evidence/red-run.txt` | The first test run, RED, before the model existed | 270 |
+| `.github/workflows/ci.yml` | CI workflow | 10 |
+
+Data flow:
+
+1. `params/observed.tsv` is parsed and validated by `ringmc/params.py`.
+2. `ringmc/model.py` draws parameters per night, simulates outages and summarizes each scenario.
+3. `evaluate.py` prints the tables, and the last line is the last row of the failure class table.
+4. `mutants.py` edits copies of the model and requires the named tests to go red.
+
+## Test and mutation evidence
+
+Measured on 2026-10-25 on macOS by running both oracles from the repo root. `python3 mutants.py` exited with code zero (rc=0). Last line of `python3 evaluate.py`:
+
+```text
+| c6_worker_gpu_wedge | 0/11095 | 7512/11095 |
+```
+
+Last line of `python3 mutants.py`:
+
+```text
+mutants killed 17/17
+```
+
+## Change log
+
+| Date | Change | Oracle after |
+|---|---|---|
+| 2026-10-25 | Additive restructuring to the README standard: sections added, no old line dropped or reworded | `python3 evaluate.py` last line `\| c6_worker_gpu_wedge \| 0/11095 \| 7512/11095 \|`; `python3 mutants.py` last line `mutants killed 17/17` |
+| 2026-10-04 | First commit (date from the repo git log) | none: no oracle output was recorded for that commit |
 
 ## License
 
