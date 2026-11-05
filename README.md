@@ -2,6 +2,8 @@
 
 Proves: reliability reasoning under thin evidence, shown by a simulation. Verify in 60s: `python3 evaluate.py`.
 
+Where this fits: NIST SP 800-53 Rev. 5 families Contingency Planning; System and Information Integrity (family names only, no control text claimed). Sources in SOURCES.md.
+
 The Proves line of this README before it followed the repo README standard, kept as written:
 
 ```text
