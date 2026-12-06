@@ -23,7 +23,6 @@ Nobody could say how likely a two-node local inference cluster is to serve throu
 | Out of scope | Any run against a real cluster, failure classes that are not in params/observed.tsv, and the three logic classes named in the section on injected failure classes. |
 | Owner | Michael Puodziukas, michael@puodziukas.dev |
 | Opened | 2026-10-04 |
-| Last verified | 2026-10-25, `\| c6_worker_gpu_wedge \| 0/11095 \| 7512/11095 \|` and `mutants killed 17/17` |
 | Oracle | `python3 evaluate.py`, last line `\| c6_worker_gpu_wedge \| 0/11095 \| 7512/11095 \|`; `python3 mutants.py`, last line `mutants killed 17/17` |
 | Dependencies | Runtime: Python 3 standard library only. Test: pytest. |
 | Supported platforms | macOS (both oracles measured here); Linux through the workflow in .github/workflows/ci.yml (not measured here). |
