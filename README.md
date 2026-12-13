@@ -73,7 +73,7 @@ This repo answers both from the logged timings, with the uncertainty shown inste
 ## Run it
 
 ```
-python3 -m pip install pytest
+python3 -m pip install --require-hashes -r requirements-dev.txt
 ./run.sh
 ```
 
