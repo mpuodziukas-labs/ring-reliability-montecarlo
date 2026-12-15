@@ -1,13 +1,13 @@
 # ring-reliability-montecarlo
 
-Proves: reliability reasoning under thin evidence, shown by a simulation. Verify in 60s: `python3 evaluate.py`.
+Shows: reliability reasoning under thin evidence, shown by a simulation. Run it in 60s: `python3 evaluate.py`.
 
 Where this fits: NIST SP 800-53 Rev. 5 families Contingency Planning; System and Information Integrity (family names only, no control text claimed). Sources in SOURCES.md.
 
-The Proves line of this README before it followed the repo README standard, kept as written:
+The Shows line of this README before it followed the repo README standard, kept as written:
 
 ```text
-Proves: reliability reasoning under thin evidence. A Monte Carlo model that turns incident-log timings into a probability with an interval, a ranked fix list, and a list of what to measure next. Verify in about 45 s with `./run.sh` (or `make proof`).
+Shows: reliability reasoning under thin evidence. A Monte Carlo model that turns incident-log timings into a probability with an interval, a ranked fix list, and a list of what to measure next. Run it in about 45 s with `./run.sh` (or `make proof`).
 ```
 
 Nobody could say how likely a two-node local inference cluster is to serve through an unattended night, or which fix to build next.
