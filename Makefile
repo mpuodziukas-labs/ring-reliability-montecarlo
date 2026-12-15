@@ -14,3 +14,6 @@ mutants:
 regen:
 	python3 evaluate.py > evidence/evaluate-output.txt
 	python3 -m pytest -q -p no:cacheprovider tests/test_proof.py::test_readme_results_match_evaluate_output
+
+.PHONY: selftest
+selftest: mutants  ## planted-bug run: every planted bug must be caught

@@ -27,6 +27,10 @@ Nobody could say how likely a two-node local inference cluster is to serve throu
 | Dependencies | Runtime: Python 3 standard library only. Test: pytest. |
 | Supported platforms | macOS (both oracles measured here); Linux through the workflow in .github/workflows/ci.yml (not measured here). |
 
+## Selftest
+
+`make selftest` runs the planted-bug check: each planted bug must make the tests fail.
+
 ## Quick start
 
 ```bash
