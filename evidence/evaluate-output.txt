@@ -1,0 +1,50 @@
+Night 01:00 to 06:00 (300 min), 20000 nights per scenario, seed 20261004.
+Serves the night = at most 15 min down in total and serving at 06:00. Intervals are Wilson 95%.
+
+| scenario | P(serves the night) | 95% interval | P(no outage at all) | P(down at 06:00) | mean min down | P95 min down |
+|---|---|---|---|---|---|---|
+| a. before tonight's fixes | 0.3% | 0.3% to 0.4% | 0.0% | 73.7% | 156.8 | 289.5 |
+| b. current state | 30.9% | 30.2% to 31.5% | 1.8% | 58.3% | 105.5 | 283.3 |
+| c. current + half-placement re-place on first sight | 35.2% | 34.6% to 35.9% | 1.8% | 54.9% | 98.1 | 281.5 |
+| c. current + GPU wedge auto-recover | 35.0% | 34.3% to 35.6% | 1.8% | 41.2% | 73.9 | 270.9 |
+| c. current + poison-message fix deployed | 42.7% | 42.0% to 43.4% | 19.7% | 54.3% | 95.1 | 281.5 |
+| d. current + all three fixes | 58.9% | 58.2% to 59.6% | 19.7% | 30.0% | 51.3 | 257.7 |
+
+How the budget changes the current state (same nights, only the threshold moves).
+
+| minutes down allowed | 5 | 15 | 30 | 60 |
+|---|---|---|---|---|
+| P(serves the night) | 9.7% | 30.9% | 40.7% | 41.7% |
+
+Open fixes ranked by gain over the current state (same nights in both, so the interval is on the difference).
+
+| rank | fix | P(serves) after | gain | minutes saved per night |
+|---|---|---|---|---|
+| 1 | poison-message fix deployed | 42.7% | +11.8 pp (+/- 0.5) | 10.4 |
+| 2 | half-placement re-place on first sight | 35.2% | +4.4 pp (+/- 0.3) | 7.4 |
+| 3 | GPU wedge auto-recover | 35.0% | +4.1 pp (+/- 0.3) | 31.6 |
+| all | all three together | 58.9% | +28.1 pp (+/- 0.6) | 54.2 |
+
+Tornado on the current state: every parameter held at its range midpoint (3000 nights per point, midpoint P(serves) 29.7%), one moved to its low then high end.
+
+| rank | parameter | range | P(serves) at low | P(serves) at high | swing |
+|---|---|---|---|---|---|
+| 1 | wedge.rate_per_h | 0.02 to 0.2 | 46.9% | 18.7% | 28.2 pp |
+| 2 | poison.rate_per_h | 0.2 to 1 | 38.6% | 18.8% | 19.9 pp |
+| 3 | election.rate_per_h | 0.05 to 0.5 | 37.0% | 23.1% | 13.9 pp |
+| 4 | election.p_drop | 0.2 to 0.8 | 35.2% | 25.0% | 10.2 pp |
+| 5 | poison.heal_min | 1.5 to 3 | 33.8% | 25.3% | 8.4 pp |
+| 6 | node_unreachable.rate_per_h | 0.002 to 0.05 | 33.1% | 25.6% | 7.5 pp |
+| 7 | false_stuck.rate_per_h | 0 to 0.05 | 32.0% | 27.6% | 4.5 pp |
+| 8 | half_placement.p_owner | 0.05 to 0.3 | 31.8% | 28.0% | 3.8 pp |
+
+Ring failure classes injected at random (20000 nights, parameters drawn per night). Recovered = back before 06:00 with no owner step; each cell is recovered/injected.
+
+| class | current state | current + all three fixes |
+|---|---|---|
+| c1_master_death_on_malformed_gossip | 57832/59799 | 2366/2437 |
+| c2_probe_collision | 2404/2473 | 2404/2473 |
+| c3_heavy_job_reelection | 25181/27693 | 26902/27693 |
+| c4_placement_thrash | 2465/2587 | 2465/2587 |
+| c5_transport_dead | 0/2647 | 0/2647 |
+| c6_worker_gpu_wedge | 0/11095 | 7512/11095 |
